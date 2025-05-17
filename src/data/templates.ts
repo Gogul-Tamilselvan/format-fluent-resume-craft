@@ -10,6 +10,8 @@ import ExecutiveTemplate from '@/components/templates/ExecutiveTemplate';
 import CompactTemplate from '@/components/templates/CompactTemplate';
 import ChronologicalTemplate from '@/components/templates/ChronologicalTemplate';
 import TechnicalTemplate from '@/components/templates/TechnicalTemplate';
+import VibrantTemplate from '@/components/templates/VibrantTemplate';
+import ModernColorTemplate from '@/components/templates/ModernColorTemplate';
 
 export const templates: ResumeTemplate[] = [
   {
@@ -18,6 +20,20 @@ export const templates: ResumeTemplate[] = [
     thumbnail: '/modern-template-thumb.png',
     category: 'Modern',
     component: ModernTemplate
+  },
+  {
+    id: 'vibrant',
+    name: 'Vibrant',
+    thumbnail: '/vibrant-template-thumb.png',
+    category: 'Creative',
+    component: VibrantTemplate
+  },
+  {
+    id: 'modern-color',
+    name: 'Modern Color',
+    thumbnail: '/modern-color-template-thumb.png',
+    category: 'Modern',
+    component: ModernColorTemplate
   },
   {
     id: 'minimal',
