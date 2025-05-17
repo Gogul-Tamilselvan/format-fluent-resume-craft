@@ -1,13 +1,64 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+
+import React, { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ResumeProvider } from '@/context/ResumeContext';
+import ResumeEditor from '@/components/ResumeEditor';
+import ResumePreview from '@/components/ResumePreview';
+import TemplateSelector from '@/components/TemplateSelector';
+import ImportExport from '@/components/ImportExport';
+import { Button } from '@/components/ui/button';
+import { FileText } from 'lucide-react';
 
 const Index = () => {
+  const [activeTab, setActiveTab] = useState<string>('edit');
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your Blank App</h1>
-        <p className="text-xl text-gray-600">Start building your amazing project here!</p>
+    <ResumeProvider>
+      <div className="bg-gray-50 min-h-screen">
+        {/* Header */}
+        <header className="bg-white border-b shadow-sm">
+          <div className="container mx-auto flex items-center justify-between h-16 px-4">
+            <div className="flex items-center">
+              <FileText className="h-6 w-6 text-primary mr-2" />
+              <h1 className="text-xl font-bold">Resume Builder</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <ImportExport />
+              <Button>
+                Create New
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="container mx-auto px-4 py-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <div className="flex items-center justify-between mb-6">
+              <TabsList>
+                <TabsTrigger value="edit">Edit</TabsTrigger>
+                <TabsTrigger value="templates">Templates</TabsTrigger>
+              </TabsList>
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <TabsContent value="edit" className="mt-0">
+                <ResumeEditor />
+              </TabsContent>
+              
+              <TabsContent value="templates" className="mt-0 animate-fade-in">
+                <TemplateSelector />
+              </TabsContent>
+
+              {/* Preview panel - always visible */}
+              <div className="col-span-1">
+                <ResumePreview />
+              </div>
+            </div>
+          </Tabs>
+        </main>
       </div>
-    </div>
+    </ResumeProvider>
   );
 };
 
