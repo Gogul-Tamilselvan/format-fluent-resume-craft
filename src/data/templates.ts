@@ -4,6 +4,12 @@ import ModernTemplate from '@/components/templates/ModernTemplate';
 import MinimalTemplate from '@/components/templates/MinimalTemplate';
 import ProfessionalTemplate from '@/components/templates/ProfessionalTemplate';
 import CreativeTemplate from '@/components/templates/CreativeTemplate';
+import SimpleTemplate from '@/components/templates/SimpleTemplate';
+import ClassicTemplate from '@/components/templates/ClassicTemplate';
+import ExecutiveTemplate from '@/components/templates/ExecutiveTemplate';
+import CompactTemplate from '@/components/templates/CompactTemplate';
+import ChronologicalTemplate from '@/components/templates/ChronologicalTemplate';
+import TechnicalTemplate from '@/components/templates/TechnicalTemplate';
 
 export const templates: ResumeTemplate[] = [
   {
@@ -33,5 +39,47 @@ export const templates: ResumeTemplate[] = [
     thumbnail: '/creative-template-thumb.png',
     category: 'Creative',
     component: CreativeTemplate
+  },
+  {
+    id: 'simple',
+    name: 'Simple',
+    thumbnail: '/simple-template-thumb.png',
+    category: 'Simple',
+    component: SimpleTemplate
+  },
+  {
+    id: 'classic',
+    name: 'Classic',
+    thumbnail: '/classic-template-thumb.png',
+    category: 'Professional',
+    component: ClassicTemplate
+  },
+  {
+    id: 'executive',
+    name: 'Executive',
+    thumbnail: '/executive-template-thumb.png',
+    category: 'Professional',
+    component: ExecutiveTemplate
+  },
+  {
+    id: 'compact',
+    name: 'Compact',
+    thumbnail: '/compact-template-thumb.png',
+    category: 'Simple',
+    component: CompactTemplate
+  },
+  {
+    id: 'chronological',
+    name: 'Chronological',
+    thumbnail: '/chronological-template-thumb.png',
+    category: 'Modern',
+    component: ChronologicalTemplate
+  },
+  {
+    id: 'technical',
+    name: 'Technical',
+    thumbnail: '/technical-template-thumb.png',
+    category: 'Creative',
+    component: TechnicalTemplate
   }
 ];
