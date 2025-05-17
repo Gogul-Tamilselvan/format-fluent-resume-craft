@@ -40,7 +40,7 @@ const ResumePreview: React.FC = () => {
         windowWidth: 1000, // Force a consistent width
         onclone: (clonedDoc) => {
           // Find the cloned element to apply additional styles
-          const clonedResume = clonedDoc.querySelector('.printing');
+          const clonedResume = clonedDoc.querySelector('.printing') as HTMLElement;
           if (clonedResume) {
             clonedResume.style.padding = '0';
             clonedResume.style.margin = '0';
