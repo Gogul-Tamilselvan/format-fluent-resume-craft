@@ -14,8 +14,16 @@ import VibrantTemplate from '@/components/templates/VibrantTemplate';
 import ModernColorTemplate from '@/components/templates/ModernColorTemplate';
 import GradientTemplate from '@/components/templates/GradientTemplate';
 import TwoColumnTemplate from '@/components/templates/TwoColumnTemplate';
+import BlueSidebarTemplate from '@/components/templates/BlueSidebarTemplate';
 
 export const templates: ResumeTemplate[] = [
+  {
+    id: 'blue-sidebar',
+    name: 'Blue Sidebar',
+    thumbnail: '/blue-sidebar-template-thumb.png',
+    category: 'Modern',
+    component: BlueSidebarTemplate
+  },
   {
     id: 'modern',
     name: 'Modern',
