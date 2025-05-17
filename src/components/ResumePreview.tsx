@@ -24,106 +24,94 @@ const ResumePreview: React.FC = () => {
     toast.loading('Generating PDF... Please wait');
     
     try {
-      // Add a specific class for print styling
-      resumeRef.current.classList.add('printing');
-      
       // Wait for any fonts to load
       await document.fonts.ready;
-
-      // Get container height to determine pagination
-      const resumeContainer = resumeRef.current;
-      const containerHeight = resumeContainer.scrollHeight;
-      const pageHeight = 11 * 96; // 11 inches at 96 DPI
-      const pageCount = Math.ceil(containerHeight / pageHeight);
       
-      // Create PDF with appropriate dimensions
+      // Add a specific class for print styling
+      const resumeContainer = resumeRef.current;
+      resumeContainer.classList.add('printing');
+      
+      const containerHeight = resumeContainer.scrollHeight;
+      const containerWidth = resumeContainer.clientWidth;
+      const pageHeight = 11 * 72; // 11 inches at 72 PPI (PDF standard)
+      const pageWidth = 8.5 * 72; // 8.5 inches at 72 PPI (PDF standard)
+      
+      // Create PDF with standard dimensions
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'pt',
         format: 'letter',
-        compress: true, // Enable compression to reduce file size
+        compress: true,
         hotfixes: ['px_scaling']
       });
-
-      // Optimize rendering settings
-      const scale = 2; // Balance between quality and file size
       
-      // For single-page resumes
-      if (pageCount <= 1) {
-        const canvas = await html2canvas(resumeContainer, {
-          scale: scale,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          onclone: (clonedDoc) => {
-            const clonedResume = clonedDoc.querySelector('.printing') as HTMLElement;
-            if (clonedResume) {
-              clonedResume.style.padding = '0';
-              clonedResume.style.margin = '0';
-              clonedResume.style.border = 'none';
-              clonedResume.style.width = '8.5in';
-              clonedResume.style.minHeight = '11in';
-            }
+      // Calculate scale - prevent it from being too large to avoid performance issues
+      const scale = 1.5;
+      
+      // Get HTML as canvas
+      const canvas = await html2canvas(resumeContainer, {
+        scale: scale,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        allowTaint: true,
+        imageTimeout: 15000,
+        onclone: (clonedDoc) => {
+          const clonedResume = clonedDoc.querySelector('.printing') as HTMLElement;
+          if (clonedResume) {
+            clonedResume.style.width = '8.5in';
+            clonedResume.style.margin = '0';
+            clonedResume.style.padding = '0.5in';
+            clonedResume.style.boxSizing = 'border-box';
+            clonedResume.style.backgroundColor = 'white';
+            clonedResume.style.minHeight = '11in';
+            clonedResume.style.overflow = 'hidden';
           }
-        });
+        }
+      });
+      
+      // Add image to PDF
+      const imgData = canvas.toDataURL('image/jpeg', 0.7); // Use JPEG with compression for smaller file size
+      pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, (canvas.height * pageWidth) / canvas.width);
+      
+      // Check for multi-page
+      const pagesCount = Math.ceil(containerHeight / (pageHeight * scale));
+      if (pagesCount > 1) {
+        // For multi-page resumes, we need to add more pages
+        let position = -pageHeight;
         
-        const imgData = canvas.toDataURL('image/jpeg', 0.7); // Use JPEG with compression for smaller file size
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        const imgWidth = canvas.width;
-        const imgHeight = canvas.height;
-        const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
-        const imgX = (pdfWidth - imgWidth * ratio) / 2;
-        const imgY = 0;
-        
-        pdf.addImage(imgData, 'JPEG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
-      } 
-      // For multi-page resumes
-      else {
-        // Clone the original node for manipulation
-        const originalNode = resumeContainer.cloneNode(true) as HTMLElement;
-        originalNode.style.width = '8.5in';
-        originalNode.style.backgroundColor = 'white';
-        originalNode.style.position = 'absolute';
-        originalNode.style.top = '0';
-        originalNode.style.left = '0';
-        originalNode.style.visibility = 'hidden';
-        document.body.appendChild(originalNode);
-        
-        for (let i = 0; i < pageCount; i++) {
-          if (i > 0) {
-            pdf.addPage();
-          }
+        for (let i = 1; i < pagesCount; i++) {
+          position -= pageHeight;
+          pdf.addPage();
           
-          // Set the position to capture the right part of the content
-          originalNode.style.top = `-${i * pageHeight}px`;
-          
-          const canvas = await html2canvas(originalNode, {
+          // Create page canvas
+          const pageCanvas = await html2canvas(resumeContainer, {
             scale: scale,
             useCORS: true,
             logging: false,
             backgroundColor: '#ffffff',
-            windowHeight: pageHeight,
-            y: i * pageHeight
+            y: pageHeight * i,
+            height: pageHeight,
+            onclone: (clonedDoc) => {
+              const clonedResume = clonedDoc.querySelector('.printing') as HTMLElement;
+              if (clonedResume) {
+                clonedResume.style.width = '8.5in';
+                clonedResume.style.margin = '0';
+                clonedResume.style.padding = '0.5in';
+                clonedResume.style.boxSizing = 'border-box';
+                clonedResume.style.backgroundColor = 'white';
+                clonedResume.style.overflow = 'hidden';
+              }
+            }
           });
           
-          // Add each page to the PDF
-          const imgData = canvas.toDataURL('image/jpeg', 0.7);
-          const pdfWidth = pdf.internal.pageSize.getWidth();
-          const pdfHeight = pdf.internal.pageSize.getHeight();
-          const imgWidth = canvas.width;
-          const imgHeight = canvas.height;
-          const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
-          const imgX = (pdfWidth - imgWidth * ratio) / 2;
-          
-          pdf.addImage(imgData, 'JPEG', imgX, 0, imgWidth * ratio, imgHeight * ratio);
+          const pageImgData = pageCanvas.toDataURL('image/jpeg', 0.7);
+          pdf.addImage(pageImgData, 'JPEG', 0, 0, pageWidth, (pageCanvas.height * pageWidth) / pageCanvas.width);
         }
-        
-        document.body.removeChild(originalNode);
       }
       
       // Remove printing class
-      resumeRef.current.classList.remove('printing');
+      resumeContainer.classList.remove('printing');
       
       pdf.save(`${resumeData.personalInfo.name.replace(/\s+/g, '_')}_resume.pdf`);
       

@@ -12,6 +12,8 @@ import ChronologicalTemplate from '@/components/templates/ChronologicalTemplate'
 import TechnicalTemplate from '@/components/templates/TechnicalTemplate';
 import VibrantTemplate from '@/components/templates/VibrantTemplate';
 import ModernColorTemplate from '@/components/templates/ModernColorTemplate';
+import GradientTemplate from '@/components/templates/GradientTemplate';
+import TwoColumnTemplate from '@/components/templates/TwoColumnTemplate';
 
 export const templates: ResumeTemplate[] = [
   {
@@ -27,6 +29,20 @@ export const templates: ResumeTemplate[] = [
     thumbnail: '/vibrant-template-thumb.png',
     category: 'Creative',
     component: VibrantTemplate
+  },
+  {
+    id: 'gradient',
+    name: 'Gradient',
+    thumbnail: '/gradient-template-thumb.png',
+    category: 'Creative',
+    component: GradientTemplate
+  },
+  {
+    id: 'two-column',
+    name: 'Two Column',
+    thumbnail: '/two-column-template-thumb.png',
+    category: 'Modern',
+    component: TwoColumnTemplate
   },
   {
     id: 'modern-color',

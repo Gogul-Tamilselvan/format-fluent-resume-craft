@@ -1,16 +1,21 @@
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useResumeContext } from '@/context/ResumeContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { Upload, Download, FileJson } from 'lucide-react';
+import { Upload, Download, FileJson, Info } from 'lucide-react';
 import { toast } from 'sonner';
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 
 const ImportExport: React.FC = () => {
   const { resumeData, importResume, resetToDefault } = useResumeContext();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = useState(false);
   
   const handleImportClick = () => {
     fileInputRef.current?.click();
@@ -66,6 +71,49 @@ const ImportExport: React.FC = () => {
       setOpen(false);
     }
   };
+  
+  const jsonFormatExample = `{
+  "personalInfo": {
+    "name": "Your Name",
+    "email": "email@example.com",
+    "phone": "123-456-7890",
+    "location": "City, Country",
+    "title": "Your Job Title",
+    "linkedin": "linkedin.com/in/yourusername",
+    "summary": "A brief professional summary about yourself."
+  },
+  "experience": [
+    {
+      "id": "exp1",
+      "company": "Company Name",
+      "position": "Job Title",
+      "location": "City, Country",
+      "startDate": "Jan 2020",
+      "endDate": "Present",
+      "description": "Description of your responsibilities",
+      "achievements": ["Achievement 1", "Achievement 2"]
+    }
+  ],
+  "education": [
+    {
+      "id": "edu1",
+      "institution": "University Name",
+      "degree": "Degree",
+      "fieldOfStudy": "Your Field",
+      "location": "City, Country",
+      "startDate": "Sep 2016",
+      "endDate": "May 2020",
+      "gpa": "3.8"
+    }
+  ],
+  "skills": [
+    {
+      "id": "skill1",
+      "name": "Skill Name",
+      "category": "Technical"
+    }
+  ]
+}`;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -82,7 +130,29 @@ const ImportExport: React.FC = () => {
         
         <div className="space-y-4 py-4">
           <div>
-            <h4 className="text-sm font-medium mb-2">Import Resume</h4>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-sm font-medium">Import Resume</h4>
+              
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <Info className="h-4 w-4" />
+                    <span className="sr-only">JSON Format Info</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80" align="end">
+                  <div className="space-y-2">
+                    <h5 className="font-medium">JSON Format for Import</h5>
+                    <p className="text-sm text-muted-foreground">Your JSON file should follow this structure:</p>
+                    <pre className="text-xs bg-muted p-2 rounded-md overflow-auto max-h-60">
+                      {jsonFormatExample}
+                    </pre>
+                    <p className="text-xs text-muted-foreground">This is a minimal example. You can include additional sections like projects, certifications, languages, and interests.</p>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+            
             <p className="text-sm text-muted-foreground mb-3">
               Import your resume data from a JSON file
             </p>
