@@ -35,77 +35,61 @@ const ResumePreview: React.FC = () => {
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'pt',
-        format: 'letter',
+        format: 'letter', // 8.5" x 11"
         compress: true,
       });
       
-      // Get the dimensions of the container
-      const containerWidth = resumeContainer.offsetWidth;
-      const containerHeight = resumeContainer.offsetHeight;
+      // Use a better approach for capturing the entire content
+      const canvas = await html2canvas(resumeContainer, {
+        scale: 2, // Higher scale for better quality
+        useCORS: true,
+        logging: false,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        windowHeight: window.innerHeight,
+        scrollY: -window.scrollY,
+        // Don't cut the content - ensure we get the full height
+        height: resumeContainer.scrollHeight,
+        windowWidth: resumeContainer.scrollWidth,
+        width: resumeContainer.scrollWidth
+      });
       
       // Calculate page dimensions
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pdf.internal.pageSize.getWidth();
+      const imgHeight = canvas.height * imgWidth / canvas.width;
       
-      // Calculate total pages needed
-      const pxToPoints = 0.75; // Conversion from px to points
-      const totalHeightInPoints = containerHeight * pxToPoints;
-      const totalPages = Math.ceil(totalHeightInPoints / pageHeight);
+      // Add the captured image to the PDF
+      pdf.addImage(
+        canvas.toDataURL('image/jpeg', 0.95),
+        'JPEG',
+        0,
+        0,
+        imgWidth,
+        imgHeight
+      );
       
-      // Capture and add each page
-      for (let i = 0; i < totalPages; i++) {
-        // Create a clone for capturing to avoid issues with scrolling
-        const container = resumeContainer.cloneNode(true) as HTMLElement;
-        document.body.appendChild(container);
-        container.style.position = 'absolute';
-        container.style.left = '-9999px';
-        container.style.width = `${containerWidth}px`;
-        container.style.height = `${containerHeight}px`;
+      // If content spans multiple pages, add more pages
+      if (imgHeight > pdf.internal.pageSize.getHeight()) {
+        let heightLeft = imgHeight;
+        let position = 0;
         
-        // Configure canvas options - capture the full height at once
-        const canvas = await html2canvas(container, {
-          scale: 2, // Higher scale for better quality
-          useCORS: true,
-          logging: false,
-          allowTaint: true,
-          backgroundColor: '#ffffff',
-          windowHeight: containerHeight,
-          height: containerHeight
-        });
+        // Remove first page that will be added automatically
+        heightLeft -= pdf.internal.pageSize.getHeight();
+        position -= pdf.internal.pageSize.getHeight();
         
-        // For the first page
-        if (i === 0) {
-          // Add first page image
-          const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        while (heightLeft > 0) {
+          position += pdf.internal.pageSize.getHeight();
+          pdf.addPage();
           pdf.addImage(
-            imgData, 
-            'JPEG', 
-            0, 
-            0, 
-            pageWidth, 
-            Math.min(pageHeight, (canvas.height * pxToPoints))
+            canvas.toDataURL('image/jpeg', 0.95),
+            'JPEG',
+            0,
+            position,
+            imgWidth,
+            imgHeight
           );
-          
-          // If we have more than one page, add them
-          if (totalPages > 1) {
-            const pagesPortion = canvas.height / totalPages;
-            
-            for (let page = 1; page < totalPages; page++) {
-              pdf.addPage();
-              pdf.addImage(
-                imgData,
-                'JPEG',
-                0,
-                -page * pageHeight,
-                pageWidth,
-                canvas.height * pxToPoints
-              );
-            }
-          }
+          heightLeft -= pdf.internal.pageSize.getHeight();
         }
-        
-        // Remove the clone
-        document.body.removeChild(container);
       }
       
       // Remove printing class
@@ -292,6 +276,7 @@ const ResumePreview: React.FC = () => {
               width: '100%',
               maxWidth: '8.5in', // Letter size width
               minHeight: '11in',  // Letter size height - ensure this is just minimum
+              height: 'auto', // Allow the height to adjust based on content
               padding: '0.5in',
               boxSizing: 'border-box'
             }}

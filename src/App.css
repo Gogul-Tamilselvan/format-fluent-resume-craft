@@ -61,7 +61,11 @@
 
 /* Resume container sizing */
 .resume-container {
-  aspect-ratio: 8.5/11;
+  width: 100%;
+  max-width: 8.5in;
+  min-height: 11in;
+  height: auto !important;
+  overflow: visible !important;
 }
 
 /* Better PDF rendering */
@@ -71,10 +75,15 @@
   print-color-adjust: exact;
   /* Force page size */
   width: 8.5in !important;
-  height: 11in !important;
+  height: auto !important;
+  min-height: 11in !important;
   max-width: none !important;
   /* Remove any background transparency */
   background-color: white !important;
+  /* Make sure content isn't cut off */
+  overflow: visible !important;
+  display: block !important;
+  position: relative !important;
 }
 
 /* Mobile responsiveness for resume page */
@@ -134,4 +143,3 @@
 .font-poppins {
   font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
-
