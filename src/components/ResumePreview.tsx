@@ -31,10 +31,6 @@ const ResumePreview: React.FC = () => {
       const resumeContainer = resumeRef.current;
       resumeContainer.classList.add('printing');
       
-      const scale = 2; // Higher scale for better quality
-      const containerWidth = resumeContainer.clientWidth;
-      const containerHeight = resumeContainer.scrollHeight;
-      
       // Create PDF with standard dimensions
       const pdf = new jsPDF({
         orientation: 'portrait',
@@ -43,53 +39,73 @@ const ResumePreview: React.FC = () => {
         compress: true,
       });
       
-      // Define page dimensions based on letter format (8.5" x 11")
+      // Get the dimensions of the container
+      const containerWidth = resumeContainer.offsetWidth;
+      const containerHeight = resumeContainer.offsetHeight;
+      
+      // Calculate page dimensions
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
       
-      // Calculate how many pages we need
-      const totalPages = Math.ceil(containerHeight * scale / pageHeight);
+      // Calculate total pages needed
+      const pxToPoints = 0.75; // Conversion from px to points
+      const totalHeightInPoints = containerHeight * pxToPoints;
+      const totalPages = Math.ceil(totalHeightInPoints / pageHeight);
       
-      // Generate all pages
+      // Capture and add each page
       for (let i = 0; i < totalPages; i++) {
-        // Only add new page if not the first page
-        if (i > 0) {
-          pdf.addPage();
-        }
+        // Create a clone for capturing to avoid issues with scrolling
+        const container = resumeContainer.cloneNode(true) as HTMLElement;
+        document.body.appendChild(container);
+        container.style.position = 'absolute';
+        container.style.left = '-9999px';
+        container.style.width = `${containerWidth}px`;
+        container.style.height = `${containerHeight}px`;
         
-        // Calculate the section of the resume to capture for this page
-        const yPosition = -i * (pageHeight / scale);
-        
-        // Clone the node for this specific page capture
-        const cloneForCapture = resumeContainer.cloneNode(true) as HTMLElement;
-        document.body.appendChild(cloneForCapture);
-        
-        // Style the clone for proper capture
-        cloneForCapture.style.position = 'absolute';
-        cloneForCapture.style.left = '-9999px';
-        cloneForCapture.style.top = `${yPosition}px`;
-        cloneForCapture.style.width = `${containerWidth}px`;
-        cloneForCapture.style.height = `${containerHeight}px`;
-        cloneForCapture.style.backgroundColor = 'white';
-        
-        // Capture the current page section
-        const canvas = await html2canvas(cloneForCapture, {
-          scale: scale,
+        // Configure canvas options - capture the full height at once
+        const canvas = await html2canvas(container, {
+          scale: 2, // Higher scale for better quality
           useCORS: true,
           logging: false,
-          backgroundColor: '#ffffff',
           allowTaint: true,
-          height: Math.min(pageHeight / scale, containerHeight - (i * pageHeight / scale)),
-          y: i * pageHeight / scale,
-          windowHeight: containerHeight
+          backgroundColor: '#ffffff',
+          windowHeight: containerHeight,
+          height: containerHeight
         });
         
-        // Add image to PDF - make sure it fits within the page
-        const imgData = canvas.toDataURL('image/jpeg', 0.95);
-        pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, (canvas.height * pageWidth) / canvas.width);
+        // For the first page
+        if (i === 0) {
+          // Add first page image
+          const imgData = canvas.toDataURL('image/jpeg', 0.95);
+          pdf.addImage(
+            imgData, 
+            'JPEG', 
+            0, 
+            0, 
+            pageWidth, 
+            Math.min(pageHeight, (canvas.height * pxToPoints))
+          );
+          
+          // If we have more than one page, add them
+          if (totalPages > 1) {
+            const pagesPortion = canvas.height / totalPages;
+            
+            for (let page = 1; page < totalPages; page++) {
+              pdf.addPage();
+              pdf.addImage(
+                imgData,
+                'JPEG',
+                0,
+                -page * pageHeight,
+                pageWidth,
+                canvas.height * pxToPoints
+              );
+            }
+          }
+        }
         
-        // Clean up the clone
-        document.body.removeChild(cloneForCapture);
+        // Remove the clone
+        document.body.removeChild(container);
       }
       
       // Remove printing class
@@ -275,7 +291,7 @@ const ResumePreview: React.FC = () => {
             style={{
               width: '100%',
               maxWidth: '8.5in', // Letter size width
-              minHeight: '11in',  // Letter size height
+              minHeight: '11in',  // Letter size height - ensure this is just minimum
               padding: '0.5in',
               boxSizing: 'border-box'
             }}
