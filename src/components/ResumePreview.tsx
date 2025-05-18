@@ -28,25 +28,27 @@ const ResumePreview: React.FC = () => {
       // Wait for any fonts to load
       await document.fonts.ready;
       
-      // Deep clone the resume content to modify for printing
       const originalElement = resumeRef.current;
-      const tempContainer = originalElement.cloneNode(true) as HTMLDivElement;
       
-      // Apply print-specific styling to the cloned element
-      tempContainer.style.position = 'absolute';
-      tempContainer.style.left = '-9999px';
-      tempContainer.style.top = '-9999px';
-      tempContainer.style.width = '8.5in';
-      tempContainer.style.height = 'auto';
-      tempContainer.style.backgroundColor = 'white';
-      tempContainer.style.padding = '0';
-      tempContainer.style.margin = '0';
-      tempContainer.style.overflow = 'visible';
-      document.body.appendChild(tempContainer);
+      // Create a temporary clone for printing
+      const printContent = originalElement.cloneNode(true) as HTMLDivElement;
+      printContent.classList.add('printing');
+      document.body.appendChild(printContent);
+      
+      // Add styles that will ensure the content is properly formatted for PDF
+      const originalStyles = window.getComputedStyle(originalElement);
+      printContent.style.width = '8.5in';
+      printContent.style.margin = '0';
+      printContent.style.padding = '0';
+      printContent.style.backgroundColor = 'white';
+      printContent.style.position = 'absolute';
+      printContent.style.top = '-9999px';
+      printContent.style.left = '-9999px';
+      
+      // Give the document time to apply styles
+      await new Promise(resolve => setTimeout(resolve, 100));
       
       // Create PDF with letter size dimensions (8.5 x 11 inches)
-      const pdfWidth = 8.5;
-      const pdfHeight = 11;
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'in',
@@ -54,59 +56,62 @@ const ResumePreview: React.FC = () => {
         compress: true,
       });
       
+      // Calculate the scaling factors
+      const pdfWidth = 8.5;
+      const pdfHeight = 11;
+      
       // Capture the content at high quality
-      const canvas = await html2canvas(tempContainer, {
-        scale: 3, // Higher scale for better quality
+      const canvas = await html2canvas(printContent, {
+        scale: 4, // Higher scale for better quality
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: 'white',
         logging: false,
-        windowWidth: tempContainer.scrollWidth,
-        windowHeight: tempContainer.scrollHeight,
+        windowWidth: printContent.scrollWidth,
+        windowHeight: printContent.scrollHeight
       });
       
-      // Clean up the temporary container
-      document.body.removeChild(tempContainer);
+      // Remove the temporary element
+      document.body.removeChild(printContent);
       
-      // Get the dimensions
+      // Calculate dimensions to fit content to page with proper scaling
       const imgWidth = pdfWidth;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       
-      // Add the image to the PDF
+      let heightLeft = imgHeight;
+      let position = 0;
+      let page = 1;
+      
+      // Add the first page
       pdf.addImage(
         canvas.toDataURL('image/jpeg', 1.0),
         'JPEG',
         0,
         0,
         imgWidth,
-        imgHeight
+        imgHeight,
+        undefined,
+        'FAST'
       );
+      heightLeft -= pdfHeight;
+      position += pdfHeight;
       
-      // If content exceeds one page, add additional pages
-      if (imgHeight > pdfHeight) {
-        let remainingHeight = imgHeight;
-        let currentPosition = 0;
-        
-        while (remainingHeight > 0) {
-          // Move to next page after first page is complete
-          if (currentPosition > 0) {
-            pdf.addPage();
-            
-            // Add image but position it to show the next section
-            pdf.addImage(
-              canvas.toDataURL('image/jpeg', 1.0),
-              'JPEG',
-              0, // x position
-              -currentPosition, // negative y position to shift content up
-              imgWidth,
-              imgHeight
-            );
-          }
-          
-          // Move position by page height for next iteration
-          currentPosition += pdfHeight;
-          remainingHeight -= pdfHeight;
-        }
+      // Add additional pages if content exceeds one page
+      while (heightLeft > 0) {
+        pdf.addPage();
+        pdf.addImage(
+          canvas.toDataURL('image/jpeg', 1.0),
+          'JPEG',
+          0,
+          -position, // Negative position to show the next part of the image
+          imgWidth,
+          imgHeight,
+          undefined,
+          'FAST'
+        );
+        heightLeft -= pdfHeight;
+        position += pdfHeight;
+        page++;
       }
       
       // Save the PDF
@@ -287,11 +292,11 @@ const ResumePreview: React.FC = () => {
             ref={resumeRef} 
             className="shadow-lg bg-white resume-container"
             style={{
-              width: '100%',
-              maxWidth: '8.5in',
+              width: '8.5in',
               minHeight: '11in',
               height: 'auto',
-              boxSizing: 'border-box'
+              boxSizing: 'border-box',
+              overflow: 'visible'
             }}
           >
             <TemplateComponent resumeData={resumeData} />

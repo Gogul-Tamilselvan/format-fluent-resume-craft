@@ -51,7 +51,8 @@
   font-size: 14px;
   line-height: 1.4;
   color: #333;
-  padding: 0.5in;
+  padding: 0;
+  margin: 0;
 }
 
 /* Better section titles */
@@ -62,13 +63,13 @@
 
 /* Resume container sizing */
 .resume-container {
-  width: 100%;
-  max-width: 8.5in;
-  min-height: 11in;
+  width: 8.5in !important;
+  min-height: 11in !important;
   height: auto !important;
+  padding: 0.5in !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
   overflow: visible !important;
-  padding: 0;
-  margin: 0;
 }
 
 /* Better PDF rendering */
@@ -89,7 +90,8 @@
   position: relative !important;
   /* Remove margins */
   margin: 0 !important;
-  padding: 0 !important;
+  padding: 0.5in !important;
+  box-sizing: border-box !important;
 }
 
 /* Mobile responsiveness for resume page */
