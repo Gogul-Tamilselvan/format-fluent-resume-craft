@@ -1,4 +1,3 @@
-
 import React, { useRef, useState } from 'react';
 import { useResumeContext } from '@/context/ResumeContext';
 import { Card } from '@/components/ui/card';
@@ -28,27 +27,31 @@ const ResumePreview: React.FC = () => {
       // Wait for any fonts to load
       await document.fonts.ready;
       
-      const originalElement = resumeRef.current;
+      // Get the resume content element
+      const resumeContent = resumeRef.current;
       
-      // Create a temporary clone for printing
-      const printContent = originalElement.cloneNode(true) as HTMLDivElement;
-      printContent.classList.add('printing');
-      document.body.appendChild(printContent);
+      // Create a cloned version specifically for PDF rendering
+      const pdfContent = resumeContent.cloneNode(true) as HTMLDivElement;
       
-      // Add styles that will ensure the content is properly formatted for PDF
-      const originalStyles = window.getComputedStyle(originalElement);
-      printContent.style.width = '8.5in';
-      printContent.style.margin = '0';
-      printContent.style.padding = '0';
-      printContent.style.backgroundColor = 'white';
-      printContent.style.position = 'absolute';
-      printContent.style.top = '-9999px';
-      printContent.style.left = '-9999px';
+      // Apply print-specific styles to the clone
+      pdfContent.classList.add('printing');
+      pdfContent.style.margin = '0';
+      pdfContent.style.padding = '0';
+      pdfContent.style.width = '8.5in';
+      pdfContent.style.minHeight = '11in';
+      pdfContent.style.height = 'auto';
+      pdfContent.style.position = 'absolute';
+      pdfContent.style.top = '-9999px';
+      pdfContent.style.left = '-9999px';
+      pdfContent.style.backgroundColor = 'white';
       
-      // Give the document time to apply styles
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Append to body temporarily for rendering
+      document.body.appendChild(pdfContent);
       
-      // Create PDF with letter size dimensions (8.5 x 11 inches)
+      // Allow time for styles to apply
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Create PDF with US Letter dimensions (8.5 x 11 inches)
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'in',
@@ -56,66 +59,79 @@ const ResumePreview: React.FC = () => {
         compress: true,
       });
       
-      // Calculate the scaling factors
-      const pdfWidth = 8.5;
-      const pdfHeight = 11;
-      
-      // Capture the content at high quality
-      const canvas = await html2canvas(printContent, {
+      // Capture the content with high DPI for better quality
+      const canvas = await html2canvas(pdfContent, {
         scale: 4, // Higher scale for better quality
         useCORS: true,
         allowTaint: true,
         backgroundColor: 'white',
         logging: false,
-        windowWidth: printContent.scrollWidth,
-        windowHeight: printContent.scrollHeight
+        windowWidth: pdfContent.scrollWidth,
+        windowHeight: pdfContent.scrollHeight,
+        // Make sure to capture the full content
+        height: pdfContent.scrollHeight,
+        width: pdfContent.scrollWidth,
+        // Better positioning for accurate capture
+        x: 0,
+        y: 0
       });
       
       // Remove the temporary element
-      document.body.removeChild(printContent);
+      document.body.removeChild(pdfContent);
       
-      // Calculate dimensions to fit content to page with proper scaling
+      // Calculate dimensions to fit content to page (US Letter size: 8.5" x 11")
+      const pdfWidth = 8.5;
+      const pdfHeight = 11;
+      
+      // Get the aspect ratio of the canvas
+      const contentWidth = canvas.width;
+      const contentHeight = canvas.height;
+      const aspectRatio = contentWidth / contentHeight;
+      
+      // Calculate scaling to fit content to page width
       const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const imgHeight = imgWidth / aspectRatio;
       
-      let heightLeft = imgHeight;
+      // Track image position through multiple pages
       let position = 0;
-      let page = 1;
       
-      // Add the first page
-      pdf.addImage(
-        canvas.toDataURL('image/jpeg', 1.0),
-        'JPEG',
-        0,
-        0,
-        imgWidth,
-        imgHeight,
-        undefined,
-        'FAST'
-      );
-      heightLeft -= pdfHeight;
-      position += pdfHeight;
+      // Calculate the number of pages needed
+      const pageCount = Math.ceil(imgHeight / pdfHeight);
       
-      // Add additional pages if content exceeds one page
-      while (heightLeft > 0) {
-        pdf.addPage();
-        pdf.addImage(
-          canvas.toDataURL('image/jpeg', 1.0),
-          'JPEG',
-          0,
-          -position, // Negative position to show the next part of the image
-          imgWidth,
-          imgHeight,
-          undefined,
-          'FAST'
+      // Add content page by page
+      for (let i = 0; i < pageCount; i++) {
+        // Add a new page if we're not on the first page
+        if (i > 0) {
+          pdf.addPage('letter', 'portrait');
+        }
+        
+        // Calculate the portion of the image to use for this page
+        const sourceY = (i * pdfHeight) * (contentHeight / imgHeight);
+        const sourceHeight = Math.min(
+          pdfHeight * (contentHeight / imgHeight),
+          contentHeight - sourceY
         );
-        heightLeft -= pdfHeight;
+        
+        // Add just this portion of the image to the current page
+        // We're using a high-quality JPEG format with minimal compression
+        pdf.addImage(
+          canvas, 
+          'JPEG', 
+          0, // x position (0 = left edge)
+          0, // y position (0 = top edge)
+          pdfWidth, 
+          pdfHeight, 
+          undefined, 
+          'FAST',
+          0 // Rotation
+        );
+        
         position += pdfHeight;
-        page++;
       }
       
-      // Save the PDF
-      pdf.save(`${resumeData.personalInfo.name.replace(/\s+/g, '_')}_resume.pdf`);
+      // Save the PDF with the person's name
+      const filenameSanitized = resumeData.personalInfo.name.replace(/\s+/g, '_');
+      pdf.save(`${filenameSanitized}_resume.pdf`);
       
       setIsGenerating(false);
       toast.dismiss();

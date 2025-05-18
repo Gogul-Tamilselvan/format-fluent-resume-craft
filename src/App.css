@@ -61,7 +61,7 @@
   font-weight: 600;
 }
 
-/* Resume container sizing */
+/* Resume container sizing - improved for PDF export */
 .resume-container {
   width: 8.5in !important;
   min-height: 11in !important;
@@ -70,28 +70,47 @@
   margin: 0 !important;
   box-sizing: border-box !important;
   overflow: visible !important;
+  background-color: white !important;
+  position: relative !important;
 }
 
 /* Better PDF rendering */
 .printing {
   /* Ensure colors are preserved in PDF */
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-  /* Force page size */
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+  /* Force exact page size */
   width: 8.5in !important;
   height: auto !important;
   min-height: 11in !important;
-  max-width: none !important;
+  max-width: 8.5in !important;
   /* Remove any background transparency */
   background-color: white !important;
   /* Make sure content isn't cut off */
   overflow: visible !important;
   display: block !important;
   position: relative !important;
-  /* Remove margins */
+  /* Remove margins completely */
   margin: 0 !important;
-  padding: 0.5in !important;
+  padding: 0 !important;
   box-sizing: border-box !important;
+  /* Better text rendering */
+  -webkit-font-smoothing: antialiased !important;
+  /* Fix for page breaks */
+  page-break-inside: avoid !important;
+  /* Fix for scaling */
+  transform-origin: top left !important;
+  /* Ensure all content is visible */
+  z-index: 9999 !important;
+}
+
+/* Ensure template content fits in PDF */
+.printing .resume-page {
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
 }
 
 /* Mobile responsiveness for resume page */
